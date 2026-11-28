@@ -72,7 +72,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val db = LumiDatabase.getInstance(applicationContext)
-        val repository = LumiRepository(db.lumiDao())
+        val repository = LumiRepository(db)
         val soundEngine = SoundEffectsEngine()
         val narrator = VoiceNarrator(applicationContext)
 

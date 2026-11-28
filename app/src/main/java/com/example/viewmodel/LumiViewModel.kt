@@ -352,7 +352,7 @@ class LumiViewModel(
         }
         soundEngine.playGiftOpen()
         viewModelScope.launch {
-            val (stars, stickerId) = repository.openMagicGiftBox()
+            val (stars, stickerId) = repository.openMagicGiftBox() ?: return@launch
             giftRewardFlow.value = GiftReward(stars = stars, stickerId = stickerId)
             val lang = uiState.value.language
             val speech = buildString {

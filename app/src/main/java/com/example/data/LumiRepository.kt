@@ -8,6 +8,7 @@ import com.example.model.CompanionColor
 import com.example.model.CompanionSpecies
 import com.example.model.DifficultyLevel
 import com.example.model.StoryWorldId
+import androidx.room.withTransaction
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -17,7 +18,8 @@ data class CompletionResult(
     val unlockedStickerId: String?
 )
 
-class LumiRepository(private val dao: LumiDao) {
+class LumiRepository(private val database: LumiDatabase) {
+    private val dao = database.lumiDao()
 
     val profileFlow: Flow<ChildProfileEntity> = dao.observeProfile().map {
         it ?: ChildProfileEntity()
@@ -33,7 +35,7 @@ class LumiRepository(private val dao: LumiDao) {
 
     val placedStickersFlow: Flow<List<PlacedStickerEntity>> = dao.observePlacedStickers()
 
-    suspend fun ensureDefaultProfile() {
+    suspend fun ensureDefaultProfile() = database.withTransaction {
         if (dao.getProfileOnce() == null) {
             dao.upsertProfile(ChildProfileEntity())
         }
@@ -44,17 +46,17 @@ class LumiRepository(private val dao: LumiDao) {
         }
     }
 
-    suspend fun updateLanguage(language: AppLanguage) {
+    suspend fun updateLanguage(language: AppLanguage) = database.withTransaction {
         val current = dao.getProfileOnce() ?: ChildProfileEntity()
         dao.upsertProfile(current.copy(languageCode = language.code))
     }
 
-    suspend fun updateDifficulty(level: DifficultyLevel) {
+    suspend fun updateDifficulty(level: DifficultyLevel) = database.withTransaction {
         val current = dao.getProfileOnce() ?: ChildProfileEntity()
         dao.upsertProfile(current.copy(difficultyLevel = level.levelNumber))
     }
 
-    suspend fun updateDioramaWorld(worldId: StoryWorldId) {
+    suspend fun updateDioramaWorld(worldId: StoryWorldId) = database.withTransaction {
         val current = dao.getProfileOnce() ?: ChildProfileEntity()
         dao.upsertProfile(current.copy(dioramaWorldId = worldId.id))
     }
@@ -65,7 +67,7 @@ class LumiRepository(private val dao: LumiDao) {
         accessory: CompanionAccessory? = null,
         aura: CompanionAura? = null,
         companionName: String? = null
-    ) {
+    ) = database.withTransaction {
         val current = dao.getProfileOnce() ?: ChildProfileEntity()
         dao.upsertProfile(
             current.copy(
@@ -84,7 +86,7 @@ class LumiRepository(private val dao: LumiDao) {
         soundEffectsEnabled: Boolean? = null,
         voiceNarrationEnabled: Boolean? = null,
         musicEnabled: Boolean? = null
-    ) {
+    ) = database.withTransaction {
         val current = dao.getProfileOnce() ?: ChildProfileEntity()
         dao.upsertProfile(
             current.copy(
@@ -105,7 +107,7 @@ class LumiRepository(private val dao: LumiDao) {
         correctCount: Int,
         totalAttempts: Int,
         durationSeconds: Int
-    ): CompletionResult {
+    ): CompletionResult = database.withTransaction {
         val current = dao.getProfileOnce() ?: ChildProfileEntity()
         val earnedStars = difficulty.starsReward + minOf(10, (chapterNumber - 1) * 2)
         val earnedXp = earnedStars + (correctCount * 4)
@@ -159,11 +161,12 @@ class LumiRepository(private val dao: LumiDao) {
             dao.insertUnlockedSticker(UnlockedStickerEntity(it.id))
         }
 
-        return CompletionResult(oldXp = oldXp, newXp = newXp, unlockedStickerId = worldCandidate?.id)
+        CompletionResult(oldXp = oldXp, newXp = newXp, unlockedStickerId = worldCandidate?.id)
     }
 
-    suspend fun openMagicGiftBox(): Pair<Int, String?> {
+    suspend fun openMagicGiftBox(): Pair<Int, String?>? = database.withTransaction {
         val current = dao.getProfileOnce() ?: ChildProfileEntity()
+        if (current.giftsOpened != 0 && current.completedSessions < current.giftsOpened.toLong() * 2) return@withTransaction null
         val bonusStars = 10
         val bonusXp = 15
         dao.upsertProfile(
@@ -178,7 +181,7 @@ class LumiRepository(private val dao: LumiDao) {
         rewardSticker?.let {
             dao.insertUnlockedSticker(UnlockedStickerEntity(it.id))
         }
-        return bonusStars to rewardSticker?.id
+        bonusStars to rewardSticker?.id
     }
 
     suspend fun placeSticker(stickerId: String, xFrac: Float, yFrac: Float, backdropWorldId: StoryWorldId) {
@@ -204,7 +207,7 @@ class LumiRepository(private val dao: LumiDao) {
         dao.clearPlacedStickers()
     }
 
-    suspend fun resetAllProgress() {
+    suspend fun resetAllProgress() = database.withTransaction {
         val current = dao.getProfileOnce() ?: ChildProfileEntity()
         dao.clearStoryProgress()
         dao.clearLearningActivities()

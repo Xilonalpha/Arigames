@@ -1,0 +1,6 @@
+{
+  "name": "Arigames",
+  "description": "Aventură narativă magică pentru copii 1-5 ani: povești animate interactive, culori, forme, numere, animale, personaje personalizabile care evoluează, limbi străine și jurnal de progres pentru părinți.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
